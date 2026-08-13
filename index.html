@@ -15,23 +15,109 @@
 
 <a class="skip-link" href="#main">Skip to content</a>
 
-<div class="tideline" aria-hidden="true"></div>
-
-<header class="site-header">
-  <div class="brand">
-    <span class="brand-mark" aria-hidden="true">☼</span>
-    <span class="brand-text">HACKER HOUSE GOA <b>2026</b></span>
-  </div>
-  <p class="tag">builder graphic studio</p>
-</header>
-
 <main id="main">
-  <section class="intro">
-    <h1>Turn up as a builder.</h1>
-    <p>Upload one photo. Get a frame for your X profile, or a full Builder ID card — rendered on your device, ready to post before your chai gets cold.</p>
+
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="hero-halftone" aria-hidden="true"></div>
+    <svg class="hero-sun" viewBox="0 0 400 400" aria-hidden="true">
+      <circle cx="200" cy="200" r="70" fill="var(--gold)" opacity="0.9" />
+      <g stroke="var(--pink)" stroke-width="6" stroke-linecap="round" opacity="0.7">
+        <line x1="200" y1="30" x2="200" y2="70" />
+        <line x1="200" y1="330" x2="200" y2="370" />
+        <line x1="30" y1="200" x2="70" y2="200" />
+        <line x1="330" y1="200" x2="370" y2="200" />
+        <line x1="83" y1="83" x2="110" y2="110" />
+        <line x1="290" y1="290" x2="317" y2="317" />
+        <line x1="317" y1="83" x2="290" y2="110" />
+        <line x1="110" y1="290" x2="83" y2="317" />
+      </g>
+    </svg>
+
+    <div class="hero-topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">☼</span>
+        <span class="brand-text">HACKER HOUSE GOA <b>2026</b></span>
+      </div>
+      <nav class="site-nav" aria-label="Page sections">
+        <a href="#how-it-works">How it works</a>
+        <a href="#faq">FAQ</a>
+        <a href="#studio" class="pill-btn">Create</a>
+      </nav>
+    </div>
+
+    <p class="hero-eyebrow">Shortlisting task 01 · builder graphic studio</p>
+    <div class="hero-title-wrap">
+      <h1 class="hero-title">Hacker<br />House</h1>
+      <span class="hero-stamp">Est. 2026</span>
+    </div>
+    <p class="hero-sub">Upload one photo. Get a frame for your X profile, or a full Builder ID card — rendered entirely on your device, ready to post before your chai gets cold.</p>
+
+    <div class="hero-actions">
+      <a href="#studio" class="primary-btn hero-cta">Start building</a>
+      <a href="#how-it-works" class="secondary-btn hero-cta">See how it works</a>
+    </div>
+
+    <div class="hero-meta-strip">
+      <span>GOA, INDIA · 28–31 OCT 2026</span>
+      <span>#FrameInGoa</span>
+    </div>
   </section>
 
-  <div class="studio" role="application" aria-label="Graphic builder">
+
+  <!-- ============ STATS ============ -->
+  <section class="stats-strip" data-reveal>
+    <div class="stat">
+      <span class="stat-num" data-count="2">0</span>
+      <span class="stat-label">Formats<br />PFP frame &amp; ID card</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num" data-count="3">0</span>
+      <span class="stat-label">Palettes<br />Dusk, Lagoon, Midnight</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num stat-num--suffix" data-count="500" data-prefix="&lt;" data-suffix="ms">0ms</span>
+      <span class="stat-label">Upload to preview<br />no server round-trip</span>
+    </div>
+  </section>
+
+  <div class="on-cream">
+
+  <!-- ============ HOW IT WORKS ============ -->
+  <section class="how-it-works" id="how-it-works">
+    <p class="section-eyebrow" data-reveal>How it works</p>
+    <h2 class="section-title" data-reveal>Three steps. One tab.</h2>
+    <div class="steps-row">
+      <div class="step-card" data-reveal>
+        <span class="step-num">01</span>
+        <h3>Upload</h3>
+        <p>Drop a photo — JPEG, PNG, WEBP or HEIC. Nothing leaves your device; it's all drawn to a canvas locally.</p>
+      </div>
+      <div class="step-card" data-reveal>
+        <span class="step-num">02</span>
+        <h3>Customize</h3>
+        <p>Drag to reposition, pinch or scroll to zoom, pick a palette, add your name and a rerollable builder title.</p>
+      </div>
+      <div class="step-card" data-reveal>
+        <span class="step-num">03</span>
+        <h3>Share</h3>
+        <p>Download the PNG at full resolution, or hit Share to X for a prefilled post ready to attach it to.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STUDIO ============ -->
+  <section class="studio-section" id="studio">
+    <p class="section-eyebrow" data-reveal>The studio</p>
+    <h2 class="section-title" data-reveal>Build your graphic</h2>
+    <div class="step-pills" data-reveal>
+      <span class="step-pill">📷 Upload Photo</span>
+      <span class="step-pill">⚡ Customize</span>
+      <span class="step-pill">🚀 Share Pass</span>
+    </div>
+
+    <div class="studio" role="application" aria-label="Graphic builder">
 
     <!-- LEFT: controls -->
     <section class="panel controls-panel" aria-labelledby="controls-heading">
@@ -92,7 +178,8 @@
       <div class="field-block palette-block">
         <span class="field-label" id="palette-label">Palette</span>
         <div class="swatches" role="group" aria-labelledby="palette-label">
-          <button type="button" class="swatch is-active" data-theme="dusk" style="--sw:#FF6B4A" aria-pressed="true">Dusk</button>
+          <button type="button" class="swatch is-active" data-theme="forest" style="--sw:#F5C518" aria-pressed="true">Forest</button>
+          <button type="button" class="swatch" data-theme="dusk" style="--sw:#FF6B4A" aria-pressed="false">Dusk</button>
           <button type="button" class="swatch" data-theme="lagoon" style="--sw:#1FB6A3" aria-pressed="false">Lagoon</button>
           <button type="button" class="swatch" data-theme="midnight" style="--sw:#C6FF3D" aria-pressed="false">Midnight</button>
         </div>
@@ -101,11 +188,15 @@
       <div class="actions">
         <button type="button" id="download-btn" class="primary-btn" disabled>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          Download PNG
+          Download Pass
         </button>
         <button type="button" id="share-btn" class="secondary-btn" disabled>
           <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 2H22l-7.6 8.7L23.3 22h-7.2l-5.6-7.3L4 22H1l8.1-9.3L0.9 2H8.3l5 6.7L18.9 2Zm-1.3 18h2L6.5 4H4.4L17.6 20Z"/></svg>
           Share to X
+        </button>
+        <button type="button" id="regenerate-btn" class="ghost-btn" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 4v6h6M20 20v-6h-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 15a8 8 0 0014.9 2.5M19.5 9A8 8 0 004.6 6.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          Generate Another Pass
         </button>
       </div>
       <p class="field-status" id="share-status" role="status" aria-live="polite"></p>
@@ -130,6 +221,8 @@
 
   </div>
 
+  </section>
+
   <section class="share-compose" id="share-compose" hidden aria-labelledby="compose-heading">
     <h2 id="compose-heading">Compose your post</h2>
     <label for="compose-text" class="field-label">Post text</label>
@@ -140,9 +233,42 @@
     </div>
     <p class="hint">X's share intent can't attach images directly — the compose window opens with your text ready, and your PNG downloads at the same time so you can drag it straight in.</p>
   </section>
+
+  <!-- ============ FAQ ============ -->
+  <section class="faq" id="faq">
+    <p class="section-eyebrow" data-reveal>FAQ</p>
+    <h2 class="section-title" data-reveal>Good to know</h2>
+
+    <div class="faq-list" data-reveal>
+      <details class="faq-item">
+        <summary>Does my photo get uploaded anywhere?</summary>
+        <p>No. Every pixel is drawn to a canvas element in your own browser — nothing is ever sent to a server. Close the tab and it's gone.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Which photo formats are supported?</summary>
+        <p>JPEG, PNG, WEBP, and HEIC (converted in-browser automatically), up to 15MB. A well-lit, roughly square photo crops the cleanest.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Why doesn't Share to X attach the image automatically?</summary>
+        <p>X's web share intent only supports prefilling text, not attaching files from a website. We download your PNG at the same moment the compose window opens, so it's one drag away from the post.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Does this work on mobile?</summary>
+        <p>Yes — drag-to-reposition, pinch-to-zoom, and every control work on touch, and the exported PNG is full resolution regardless of your screen size.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Can I generate one for a teammate too?</summary>
+        <p>Sure — upload their photo, fill in their details, and download. Nothing is tied to a single session or account.</p>
+      </details>
+    </div>
+  </section>
+
+  </div>
+
 </main>
 
 <footer class="site-footer">
+  <p class="footer-meta">GOA, INDIA · 2026</p>
   <p>Built for the Hacker House Goa 2026 shortlisting task · runs entirely in your browser, nothing is uploaded anywhere.</p>
 </footer>
 

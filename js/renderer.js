@@ -18,6 +18,11 @@
       bgA: "#08110A", bgB: "#132313",
       accent: "#C6FF3D", accent2: "#79E0C9",
       ink: "#0A1B0E", paper: "#E9F5D8", line: "#C6FF3D"
+    },
+    forest: {
+      bgA: "#063725", bgB: "#042318",
+      accent: "#F5C518", accent2: "#FF2D95",
+      ink: "#052A1B", paper: "#FAF3E0", line: "#F5C518"
     }
   };
 
@@ -258,60 +263,159 @@
     });
   }
 
-  // ---------- FORMAT B: Builder ID card ----------
+  // ---------- FORMAT B: Builder ID card (square badge) ----------
+  // An original badge layout: ribbon + corner seal + circular photo +
+  // playful footer stats. Not a reproduction of any other product's
+  // artwork — decorative shapes are drawn from primitives below.
+
+  function ribbonPath(ctx, cx, topY, w, h, notch) {
+    ctx.beginPath();
+    ctx.moveTo(cx - w / 2, topY);
+    ctx.lineTo(cx + w / 2, topY);
+    ctx.lineTo(cx + w / 2, topY + h);
+    ctx.lineTo(cx, topY + h - notch);
+    ctx.lineTo(cx - w / 2, topY + h);
+    ctx.closePath();
+  }
+
+  function stickerBadge(ctx, cx, cy, text, angle, theme, size) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.font = `700 ${size}px 'Space Grotesk', sans-serif`;
+    const padX = size * 0.75, padY = size * 0.55;
+    const tw = ctx.measureText(text).width;
+    const bw = tw + padX * 2, bh = size + padY * 2;
+    roundRectPath(ctx, -bw / 2, -bh / 2, bw, bh, bh * 0.3);
+    ctx.fillStyle = theme.accent;
+    ctx.fill();
+    ctx.setLineDash([size * 0.22, size * 0.18]);
+    ctx.lineWidth = Math.max(2, size * 0.09);
+    ctx.strokeStyle = theme.paper;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = theme.ink;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, 0, size * 0.04);
+    ctx.restore();
+  }
+
+  function decorativeBarcode(ctx, x, y, w, h, seed, color) {
+    ctx.save();
+    ctx.fillStyle = color;
+    let cursor = x;
+    let s = seed;
+    const rand = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+    while (cursor < x + w) {
+      const barW = 1 + rand() * 4;
+      if (rand() > 0.35) ctx.fillRect(cursor, y, barW, h);
+      cursor += barW + 1.5;
+    }
+    ctx.restore();
+  }
 
   function renderCard(ctx, w, h, img, transform, themeKey, data) {
-    const theme = THEMES[themeKey] || THEMES.dusk;
-    const { name, role, title, flex } = data || {};
+    const theme = THEMES[themeKey] || THEMES.forest;
+    const { name, role, title, flex, loadout, builderCode } = data || {};
+    const cx = w / 2;
 
     ctx.clearRect(0, 0, w, h);
     bgGradientWash(ctx, w, h, theme);
+    dotGrid(ctx, 0, 0, w, h, w * 0.02, 1.1, theme.paper, 0.05);
 
-    // faint dot texture across the whole card
-    dotGrid(ctx, 0, 0, w, h, w * 0.018, 1.1, theme.paper, 0.05);
-
-    // decorative sunburst, bleeding off top-right corner
-    sunburst(ctx, w * 0.98, h * -0.08, w * 0.07, w * 0.16, 14, theme.accent, 0.9);
-    sunburst(ctx, w * 0.98, h * -0.08, w * 0.03, w * 0.055, 14, theme.accent2, 1);
-
-    // waves along the base of the card
+    // outer card frame
+    const pad = w * 0.03;
     ctx.save();
-    ctx.strokeStyle = hexA(theme.paper, 0.18);
-    ctx.lineWidth = w * 0.004;
-    for (let i = 0; i < 3; i++) {
-      wavePath(ctx, 0, h * (0.92 + i * 0.035), w, h * 0.012, 10);
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    // outer border frame
-    ctx.save();
-    ctx.strokeStyle = hexA(theme.paper, 0.35);
-    ctx.lineWidth = w * 0.0035;
-    roundRectPath(ctx, w * 0.018, h * 0.032, w * 0.964, h * 0.936, w * 0.018);
+    ctx.strokeStyle = hexA(theme.accent2, 0.7);
+    ctx.lineWidth = w * 0.006;
+    roundRectPath(ctx, pad, pad, w - pad * 2, h - pad * 2, w * 0.045);
     ctx.stroke();
     ctx.restore();
 
-    // top eyebrow row: event mark + issue index
+    // vertical rotated meta text along the two side margins
     ctx.save();
-    ctx.font = `700 ${Math.round(w * 0.019)}px 'JetBrains Mono', monospace`;
-    ctx.fillStyle = hexA(theme.paper, 0.75);
-    ctx.textBaseline = "top";
-    ctx.fillText("HACKER HOUSE GOA · 2026", w * 0.06, h * 0.065);
-    ctx.textAlign = "right";
-    ctx.fillText("BUILDER PASS", w * 0.94, h * 0.065);
-    ctx.textAlign = "left";
+    ctx.font = `700 ${Math.round(w * 0.016)}px 'JetBrains Mono', monospace`;
+    ctx.fillStyle = hexA(theme.paper, 0.55);
+    ctx.textAlign = "center";
+    ctx.translate(pad + w * 0.028, h / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText("28 – 31 OCT 2026", 0, 0);
+    ctx.restore();
+    ctx.save();
+    ctx.font = `700 ${Math.round(w * 0.016)}px 'JetBrains Mono', monospace`;
+    ctx.fillStyle = hexA(theme.paper, 0.55);
+    ctx.textAlign = "center";
+    ctx.translate(w - pad - w * 0.028, h / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.fillText("GOA, INDIA", 0, 0);
     ctx.restore();
 
-    // ---- avatar ----
-    const avatarR = h * 0.30;
-    const acx = w * 0.235;
-    const acy = h * 0.52;
+    // top-left "postmark" badge
+    ctx.save();
+    ctx.translate(w * 0.135, h * 0.10);
+    ctx.rotate(-0.09);
+    ctx.strokeStyle = hexA(theme.paper, 0.7);
+    ctx.setLineDash([5, 5]);
+    ctx.lineWidth = w * 0.0035;
+    roundRectPath(ctx, -w * 0.058, -h * 0.038, w * 0.116, h * 0.076, 6);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = theme.paper;
+    ctx.font = `700 ${Math.round(w * 0.012)}px 'JetBrains Mono', monospace`;
+    ctx.textAlign = "center";
+    ctx.fillText("GOA", 0, -h * 0.006);
+    ctx.fillText("INDIA", 0, h * 0.018);
+    ctx.restore();
+
+    // top-right circular seal, arced text (single pass — avoids overlapping text)
+    const sealR = w * 0.068, sealCx = w * 0.865, sealCy = h * 0.105;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(sealCx, sealCy, sealR, 0, Math.PI * 2);
+    ctx.strokeStyle = hexA(theme.paper, 0.6);
+    ctx.lineWidth = w * 0.003;
+    ctx.stroke();
+    ctx.restore();
+    arcText(ctx, "BUILD IN GOA", sealCx, sealCy, sealR * 0.72, -Math.PI / 2, Math.PI * 0.9,
+      `700 ${Math.round(w * 0.0105)}px 'JetBrains Mono', monospace`, theme.paper, false);
+    ctx.save();
+    ctx.font = `${Math.round(sealR * 0.5)}px sans-serif`;
+    ctx.fillStyle = theme.accent;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("☼", sealCx, sealCy + sealR * 0.15);
+    ctx.restore();
+
+    // top ribbon badge, centered
+    const ribbonW = w * 0.30, ribbonH = h * 0.06;
+    ctx.save();
+    ribbonPath(ctx, cx, pad - h * 0.006, ribbonW, ribbonH, ribbonH * 0.35);
+    ctx.fillStyle = theme.accent2;
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.font = `700 ${Math.round(w * 0.019)}px 'Space Grotesk', sans-serif`;
+    ctx.fillStyle = theme.paper;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("HACKER HOUSE GOA 2026", cx, pad - h * 0.006 + ribbonH * 0.42);
+    ctx.restore();
+
+    // event wordmark
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.font = `700 ${Math.round(w * 0.082)}px 'Space Grotesk', sans-serif`;
+    ctx.fillStyle = theme.accent;
+    ctx.fillText("HACKER HOUSE", cx, h * 0.225);
+    ctx.restore();
+
+    // ---- circular photo ----
+    const avatarR = w * 0.155;
+    const acx = cx, acy = h * 0.415;
 
     ctx.save();
     ctx.beginPath();
-    ctx.arc(acx, acy, avatarR + h * 0.018, 0, Math.PI * 2);
-    ctx.fillStyle = theme.accent;
+    ctx.arc(acx, acy, avatarR + w * 0.016, 0, Math.PI * 2);
+    ctx.fillStyle = theme.paper;
     ctx.fill();
     ctx.restore();
 
@@ -330,90 +434,123 @@
 
     ctx.save();
     ctx.beginPath();
-    ctx.arc(acx, acy, avatarR, 0, Math.PI * 2);
-    ctx.lineWidth = h * 0.012;
-    ctx.strokeStyle = theme.paper;
+    ctx.arc(acx, acy, avatarR + w * 0.006, 0, Math.PI * 2);
+    ctx.setLineDash([w * 0.014, w * 0.010]);
+    ctx.lineWidth = w * 0.008;
+    ctx.strokeStyle = theme.accent2;
     ctx.stroke();
+    ctx.setLineDash([]);
     ctx.restore();
 
-    // small sun badge overlapping avatar edge
-    ctx.save();
-    const bx = acx + avatarR * 0.72, by = acy + avatarR * 0.72;
-    ctx.beginPath();
-    ctx.arc(bx, by, h * 0.05, 0, Math.PI * 2);
-    ctx.fillStyle = theme.accent2;
-    ctx.fill();
-    ctx.strokeStyle = theme.ink;
-    ctx.lineWidth = h * 0.006;
-    ctx.stroke();
-    ctx.font = `700 ${Math.round(h * 0.05)}px 'Space Grotesk', sans-serif`;
-    ctx.fillStyle = theme.ink;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("☼", bx, by + h * 0.002);
-    ctx.restore();
-
-    // ---- text column ----
-    const textX = w * 0.52;
-    const textW = w * 0.94 - textX;
-
-    // builder title, terminal-style tag
+    // builder-title tag overlapping the photo's lower edge
     ctx.save();
     const tagText = `[ ${title || "Builder"} ]`;
-    const tagSize = fitText(ctx, tagText, textW, w * 0.03, "'JetBrains Mono', monospace", 700);
-    ctx.font = `700 ${tagSize}px 'JetBrains Mono', monospace`;
+    ctx.font = `700 ${Math.round(w * 0.02)}px 'JetBrains Mono', monospace`;
+    const tagW = ctx.measureText(tagText).width + w * 0.03;
+    const tagX = acx - tagW / 2, tagY = acy + avatarR - h * 0.024;
+    roundRectPath(ctx, tagX, tagY, tagW, h * 0.042, h * 0.021);
+    ctx.fillStyle = theme.ink;
+    ctx.fill();
+    ctx.strokeStyle = theme.accent2;
+    ctx.lineWidth = w * 0.003;
+    ctx.stroke();
     ctx.fillStyle = theme.accent2;
-    ctx.textBaseline = "alphabetic";
-    ctx.fillText(tagText, textX, h * 0.30);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(tagText, acx, tagY + h * 0.021);
     ctx.restore();
 
-    // name, big display type
+    // tilted sticker badge, upper-right of the photo
+    stickerBadge(ctx, acx + avatarR * 0.92, acy - avatarR * 0.85, "LET'S SHIP!", -0.16, theme, w * 0.024);
+
+    // ---- name / role ----
+    const nameY = h * 0.685;
     ctx.save();
+    ctx.textAlign = "center";
     const nameText = name || "Your Name";
-    const nameSize = fitText(ctx, nameText, textW, w * 0.062, "'Space Grotesk', sans-serif", 700);
+    const nameSize = fitText(ctx, nameText, w * 0.8, w * 0.045, "'Space Grotesk', sans-serif", 700);
     ctx.font = `700 ${nameSize}px 'Space Grotesk', sans-serif`;
     ctx.fillStyle = theme.paper;
-    ctx.fillText(nameText, textX, h * 0.415);
+    ctx.fillText(nameText, cx, nameY);
     ctx.restore();
 
-    // role
     ctx.save();
+    ctx.textAlign = "center";
     const roleText = role || "Full-stack builder";
-    const roleSize = fitText(ctx, roleText, textW, w * 0.028, "'Inter', sans-serif", 600);
+    const roleSize = fitText(ctx, roleText, w * 0.75, w * 0.022, "'Inter', sans-serif", 600);
     ctx.font = `600 ${roleSize}px 'Inter', sans-serif`;
-    ctx.fillStyle = hexA(theme.paper, 0.78);
-    ctx.fillText(roleText, textX, h * 0.475);
+    ctx.fillStyle = hexA(theme.paper, 0.72);
+    ctx.fillText(roleText, cx, nameY + w * 0.038);
     ctx.restore();
 
     // divider
     ctx.save();
-    ctx.strokeStyle = hexA(theme.paper, 0.25);
+    ctx.strokeStyle = hexA(theme.paper, 0.22);
     ctx.lineWidth = w * 0.0025;
     ctx.beginPath();
-    ctx.moveTo(textX, h * 0.53);
-    ctx.lineTo(w * 0.94, h * 0.53);
+    ctx.moveTo(pad + w * 0.05, h * 0.76);
+    ctx.lineTo(w - pad - w * 0.05, h * 0.76);
     ctx.stroke();
     ctx.restore();
 
-    // "currently shipping" flex line
-    if (flex) {
-      ctx.save();
-      ctx.font = `500 ${Math.round(w * 0.017)}px 'JetBrains Mono', monospace`;
-      ctx.fillStyle = hexA(theme.paper, 0.5);
-      ctx.fillText("SHIPPING NOW", textX, h * 0.60);
-      const flexSize = fitText(ctx, flex, textW, w * 0.024, "'Inter', sans-serif", 500);
-      ctx.font = `500 ${flexSize}px 'Inter', sans-serif`;
-      ctx.fillStyle = theme.paper;
-      ctx.fillText(flex, textX, h * 0.655);
-      ctx.restore();
-    }
+    // ---- footer: 3-column stats ----
+    const colY = h * 0.80;
+    const col1X = pad + w * 0.06, col2X = cx, col3X = w - pad - w * 0.06;
 
-    // bottom-right stamp
+    // col 1 — builder class (reuses the same rerollable title as a "class")
+    ctx.save();
+    ctx.textAlign = "left";
+    ctx.font = `700 ${Math.round(w * 0.013)}px 'JetBrains Mono', monospace`;
+    ctx.fillStyle = hexA(theme.paper, 0.5);
+    ctx.fillText("BUILDER CLASS", col1X, colY);
+    ctx.font = `700 ${Math.round(w * 0.021)}px 'Space Grotesk', sans-serif`;
+    ctx.fillStyle = theme.accent2;
+    ctx.fillText(title || "Builder", col1X, colY + h * 0.036);
+    decorativeBarcode(ctx, col1X, colY + h * 0.058, w * 0.14, h * 0.028,
+      (name || "x").length * 97 + 13, hexA(theme.paper, 0.55));
+    ctx.restore();
+
+    // col 2 — loadout (centered)
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.font = `700 ${Math.round(w * 0.013)}px 'JetBrains Mono', monospace`;
+    ctx.fillStyle = hexA(theme.paper, 0.5);
+    ctx.fillText("LOADOUT", col2X, colY);
+    ctx.font = `500 ${Math.round(w * 0.016)}px 'Inter', sans-serif`;
+    ctx.fillStyle = theme.paper;
+    const items = (loadout && loadout.length ? loadout : ["Chai on tap", "Dark mode only", "Lo-fi beats"]);
+    items.slice(0, 3).forEach((item, i) => {
+      ctx.fillText(item, col2X, colY + h * 0.036 + i * h * 0.026);
+    });
+    ctx.restore();
+
+    // col 3 — currently shipping + builder id (right aligned)
     ctx.save();
     ctx.textAlign = "right";
-    ctx.font = `700 ${Math.round(w * 0.017)}px 'JetBrains Mono', monospace`;
+    ctx.font = `700 ${Math.round(w * 0.013)}px 'JetBrains Mono', monospace`;
+    ctx.fillStyle = hexA(theme.paper, 0.5);
+    ctx.fillText("CURRENTLY SHIPPING", col3X, colY);
+    const flexText = flex || "the next big thing";
+    const flexSize = fitText(ctx, flexText, w * 0.26, w * 0.018, "'Space Grotesk', sans-serif", 700);
+    ctx.font = `700 ${flexSize}px 'Space Grotesk', sans-serif`;
+    ctx.fillStyle = theme.accent;
+    ctx.fillText(flexText, col3X, colY + h * 0.036);
+    ctx.font = `500 ${Math.round(w * 0.012)}px 'JetBrains Mono', monospace`;
     ctx.fillStyle = hexA(theme.paper, 0.55);
-    ctx.fillText("GOA, INDIA · FEB 2026", w * 0.94, h * 0.90);
+    ctx.fillText(`ID ${builderCode || "HHGOA-00000"}`, col3X, colY + h * 0.062);
+    ctx.restore();
+
+    // bottom hashtag ribbon
+    ctx.save();
+    const tagBottomText = "#HHGoa2026";
+    ctx.font = `700 ${Math.round(w * 0.017)}px 'JetBrains Mono', monospace`;
+    const btw = ctx.measureText(tagBottomText).width + w * 0.05;
+    const bty = h - pad - h * 0.05;
+    roundRectPath(ctx, cx - btw / 2, bty, btw, h * 0.04, h * 0.02);
+    ctx.fillStyle = theme.accent2;
+    ctx.fill();
+    ctx.fillStyle = theme.ink;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(tagBottomText, cx, bty + h * 0.02);
     ctx.restore();
   }
 

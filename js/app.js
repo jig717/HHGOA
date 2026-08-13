@@ -3,21 +3,23 @@
 
   const CANVAS_SIZES = {
     frame: { w: 1200, h: 1200 },
-    card: { w: 1200, h: 675 }
+    card: { w: 1200, h: 1200 }
   };
   const MAX_FILE_MB = 15;
   const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
 
   const state = {
     format: "frame",
-    theme: "dusk",
+    theme: "forest",
     img: null,
     fileName: "",
     transform: { zoom: 1, panX: 0, panY: 0 },
     name: "",
     role: "",
     title: "",
-    flex: ""
+    flex: "",
+    loadout: [],
+    builderCode: ""
   };
 
   // ---------- element refs ----------
@@ -38,6 +40,7 @@
   const rerollBtn = el("reroll-btn");
   const downloadBtn = el("download-btn");
   const shareBtn = el("share-btn");
+  const regenerateBtn = el("regenerate-btn");
   const shareStatus = el("share-status");
   const shareCompose = el("share-compose");
   const composeText = el("compose-text");
@@ -69,13 +72,15 @@
       HHGoaRenderer.renderFrame(ctx, size.w, state.img, state.transform, state.theme);
     } else {
       HHGoaRenderer.renderCard(ctx, size.w, size.h, state.img, state.transform, state.theme, {
-        name: state.name, role: state.role, title: state.title, flex: state.flex
+        name: state.name, role: state.role, title: state.title, flex: state.flex,
+        loadout: state.loadout, builderCode: state.builderCode
       });
     }
     const ready = !!state.img;
     canvasWrap.classList.toggle("has-content", ready);
     downloadBtn.disabled = !ready;
     shareBtn.disabled = !ready;
+    regenerateBtn.disabled = !ready || state.format !== "card";
   }
 
   // ---------- format tabs ----------
@@ -89,11 +94,15 @@
     cardFields.hidden = !isCard;
     canvasWrap.dataset.format = format;
     previewCaption.textContent = isCard
-      ? "1200×675 — sized for an X post image."
+      ? "1200×1200 — square builder pass, sized for an X post image."
       : "Circular overlay shows how X will crop your profile photo.";
     if (isCard && !state.title) {
       state.title = BuilderTitles.randomTitle();
       titleInput.value = state.title;
+    }
+    if (isCard && !state.loadout.length) {
+      state.loadout = BuilderTitles.randomLoadout(3);
+      state.builderCode = BuilderTitles.randomBuilderCode();
     }
     scheduleRender();
   }
@@ -232,39 +241,89 @@
     scheduleRender();
   });
 
-  let dragging = false;
-  let dragStart = { x: 0, y: 0, panX: 0, panY: 0 };
-
-  function pointerDown(e) {
-    if (!state.img) return;
-    dragging = true;
-    const p = pointerPos(e);
-    dragStart = { x: p.x, y: p.y, panX: state.transform.panX, panY: state.transform.panY };
-    canvasWrap.setPointerCapture && e.pointerId != null && canvasWrap.setPointerCapture(e.pointerId);
-  }
-  function pointerMove(e) {
-    if (!dragging) return;
-    const rect = canvasWrap.getBoundingClientRect();
-    const p = pointerPos(e);
-    const dx = (p.x - dragStart.x) / rect.width;
-    const dy = (p.y - dragStart.y) / rect.height;
-    state.transform.panX = clamp(dragStart.panX - dx * 2.2, -1, 1);
-    state.transform.panY = clamp(dragStart.panY - dy * 2.2, -1, 1);
-    scheduleRender();
-  }
-  function pointerUp() { dragging = false; }
-  function pointerPos(e) {
-    if (e.touches && e.touches[0]) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
-    return { x: e.clientX, y: e.clientY };
-  }
   function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
 
-  canvasWrap.addEventListener("pointerdown", pointerDown);
-  window.addEventListener("pointermove", pointerMove);
-  window.addEventListener("pointerup", pointerUp);
-  canvasWrap.addEventListener("touchstart", pointerDown, { passive: true });
-  window.addEventListener("touchmove", pointerMove, { passive: true });
-  window.addEventListener("touchend", pointerUp);
+  // Unified drag-to-pan + pinch-to-zoom, built on Pointer Events so mouse,
+  // touch and pen all go through one code path on modern devices. A small
+  // mouse/single-touch fallback (no pinch) covers the rare browser without
+  // Pointer Event support.
+  const supportsPointerEvents = typeof window.PointerEvent === "function";
+  const activePointers = new Map(); // id -> {x,y}
+  let dragBase = null;   // { x, y, panX, panY } for one-finger pan
+  let pinchBase = null;  // { dist, zoom } for two-finger pinch
+
+  function pointsFromMap() { return Array.from(activePointers.values()); }
+  function distanceBetween(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+
+  function beginPan(pos) {
+    dragBase = { x: pos.x, y: pos.y, panX: state.transform.panX, panY: state.transform.panY };
+  }
+  function beginPinch() {
+    const pts = pointsFromMap();
+    pinchBase = { dist: distanceBetween(pts[0], pts[1]), zoom: state.transform.zoom };
+    dragBase = null;
+  }
+  function onPointerDown(id, pos) {
+    if (!state.img) return;
+    activePointers.set(id, pos);
+    if (activePointers.size === 1) beginPan(pos);
+    else if (activePointers.size === 2) beginPinch();
+  }
+  function onPointerMove(id, pos) {
+    if (!activePointers.has(id)) return;
+    activePointers.set(id, pos);
+    if (activePointers.size >= 2 && pinchBase) {
+      const pts = pointsFromMap();
+      const dist = distanceBetween(pts[0], pts[1]);
+      const next = clamp(pinchBase.zoom * (dist / pinchBase.dist), 1, 2.5);
+      state.transform.zoom = next;
+      zoomRange.value = Math.round(next * 100);
+      scheduleRender();
+      return;
+    }
+    if (activePointers.size === 1 && dragBase) {
+      const rect = canvasWrap.getBoundingClientRect();
+      const dx = (pos.x - dragBase.x) / rect.width;
+      const dy = (pos.y - dragBase.y) / rect.height;
+      state.transform.panX = clamp(dragBase.panX - dx * 2.2, -1, 1);
+      state.transform.panY = clamp(dragBase.panY - dy * 2.2, -1, 1);
+      scheduleRender();
+    }
+  }
+  function onPointerEnd(id) {
+    activePointers.delete(id);
+    pinchBase = null;
+    if (activePointers.size === 1) {
+      beginPan(pointsFromMap()[0]); // resume pan from the remaining finger
+    } else {
+      dragBase = null;
+    }
+  }
+
+  if (supportsPointerEvents) {
+    canvasWrap.addEventListener("pointerdown", (e) => {
+      onPointerDown(e.pointerId, { x: e.clientX, y: e.clientY });
+      canvasWrap.setPointerCapture && canvasWrap.setPointerCapture(e.pointerId);
+    });
+    canvasWrap.addEventListener("pointermove", (e) => onPointerMove(e.pointerId, { x: e.clientX, y: e.clientY }));
+    ["pointerup", "pointercancel", "pointerleave"].forEach((evt) =>
+      canvasWrap.addEventListener(evt, (e) => onPointerEnd(e.pointerId))
+    );
+  } else {
+    canvasWrap.addEventListener("mousedown", (e) => onPointerDown("mouse", { x: e.clientX, y: e.clientY }));
+    window.addEventListener("mousemove", (e) => onPointerMove("mouse", { x: e.clientX, y: e.clientY }));
+    window.addEventListener("mouseup", () => onPointerEnd("mouse"));
+    canvasWrap.addEventListener("touchstart", (e) => {
+      const t = e.touches[0];
+      if (t) onPointerDown("touch", { x: t.clientX, y: t.clientY });
+    }, { passive: true });
+    window.addEventListener("touchmove", (e) => {
+      const t = e.touches[0];
+      if (t) onPointerMove("touch", { x: t.clientX, y: t.clientY });
+    }, { passive: true });
+    window.addEventListener("touchend", () => onPointerEnd("touch"));
+  }
+
   canvasWrap.addEventListener("wheel", (e) => {
     if (!state.img) return;
     e.preventDefault();
@@ -282,6 +341,14 @@
   rerollBtn.addEventListener("click", () => {
     state.title = BuilderTitles.randomTitle();
     titleInput.value = state.title;
+    scheduleRender();
+  });
+  regenerateBtn.addEventListener("click", () => {
+    // "Generate Another Pass" — keep the photo, reroll everything else.
+    state.title = BuilderTitles.randomTitle();
+    titleInput.value = state.title;
+    state.loadout = BuilderTitles.randomLoadout(3);
+    state.builderCode = BuilderTitles.randomBuilderCode();
     scheduleRender();
   });
 
@@ -368,9 +435,64 @@
   window.addEventListener("error", (e) => { console.warn("Non-fatal:", e.message); });
   window.addEventListener("unhandledrejection", (e) => { console.warn("Non-fatal:", e.reason); e.preventDefault && e.preventDefault(); });
 
+  // ---------- scroll reveal + stat counters ----------
+  function initReveal() {
+    const targets = document.querySelectorAll("[data-reveal]");
+    if (!targets.length) return;
+    if (!("IntersectionObserver" in window)) {
+      targets.forEach((el) => el.classList.add("is-visible"));
+      return;
+    }
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.2 });
+    targets.forEach((el) => io.observe(el));
+  }
+
+  function countUp(node, target, opts) {
+    const { prefix = "", suffix = "", duration = 1100 } = opts || {};
+    const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion) { node.textContent = `${prefix}${target}${suffix}`; return; }
+    const start = performance.now();
+    function tick(now) {
+      const p = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - p, 3);
+      node.textContent = `${prefix}${Math.round(target * eased)}${suffix}`;
+      if (p < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  function initStatCounters() {
+    const stats = document.querySelectorAll(".stat-num[data-count]");
+    if (!stats.length) return;
+    const run = (node) => {
+      const target = Number(node.dataset.count);
+      const prefix = node.dataset.prefix || "";
+      const suffix = node.dataset.suffix || "";
+      countUp(node, target, { prefix, suffix });
+    };
+    if (!("IntersectionObserver" in window)) { stats.forEach(run); return; }
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) { run(entry.target); io.unobserve(entry.target); }
+      });
+    }, { threshold: 0.4 });
+    stats.forEach((el) => io.observe(el));
+  }
+
   // ---------- init ----------
   state.title = BuilderTitles.randomTitle();
   titleInput.value = state.title;
+  state.loadout = BuilderTitles.randomLoadout(3);
+  state.builderCode = BuilderTitles.randomBuilderCode();
   setFormat("frame");
   scheduleRender();
+  initReveal();
+  initStatCounters();
 })();
